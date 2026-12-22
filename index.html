@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KPMS-KKUIC</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KPMS-KKUIC">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d3f66">
+<link rel="apple-touch-icon" href="https://drive.google.com/thumbnail?id=1BHzk5dF43jP_oALe5RgjCZQALoYEgNfc&sz=w180">
+<link rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1BHzk5dF43jP_oALe5RgjCZQALoYEgNfc&sz=w192">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+html,body{margin:0;height:100%;background:#0d3f66;overflow:hidden}
+#app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#0d3f66}
+#hint{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;font:13px/1.5 system-ui,sans-serif;color:rgba(255,255,255,.85);display:none;padding:0 20px}
+#hint a{color:#bfefff}
+</style>
+</head>
+<body>
+<!-- KPMS-KKUIC: หน้าเว็บกลางสำหรับติดตั้งแอปบนหน้าจอโฮม (ไอคอน/ชื่อ) แล้วแสดงระบบ KPMS (Google Apps Script) ด้านใน -->
+<iframe id="app" title="KPMS-KKUIC" allow="clipboard-write"></iframe>
+<p id="hint">ถ้าหน้าจอไม่ขึ้น <a id="direct" href="#" target="_blank" rel="noopener">เปิดระบบในเบราว์เซอร์</a></p>
+<script>
+(function () {
+  var PROD = 'https://script.google.com/macros/s/AKfycbzTcInzQobdyw-Zd3vx57Q8wZfyf1YvKg63TWef5guAi3EPgHEstk5mfdB5rr9Cs1GFnw/exec';
+  var DEV = 'https://script.google.com/a/macros/kku.ac.th/s/AKfycbyISZHEisDbw-0n0GwLLHvWGNITFsbMszI1eGL14Tv6/dev';
+  var dev = /[?&]dev=1/.test(location.search);
+  var BASE = dev ? DEV : PROD;
+  var KEY = dev ? 'kpms_session_dev' : 'kpms_session';
+  var frame = document.getElementById('app');
+  function getTok() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function setTok(t) { try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {} }
+  function load(tok) {
+    var u = BASE + '?w=1' + (dev ? '&dev=1&login=1' : '') + (tok ? '&s=' + encodeURIComponent(tok) : '');
+    if (dev && tok) u = u.replace('&login=1', '');
+    frame.src = u;
+  }
+  window.addEventListener('message', function (e) {
+    // รับข้อความจากหน้าระบบ KPMS เท่านั้น
+    if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin) && e.origin !== 'https://script.google.com') return;
+    var d = e.data || {};
+    if (d.kpms === 'token' && /^[0-9a-f]{64}$/.test(d.token || '')) { setTok(d.token); load(d.token); }
+    else if (d.kpms === 'logout') { if (getTok()) { setTok(''); load(''); } }
+  });
+  document.getElementById('direct').href = BASE;
+  var loaded = false;
+  frame.addEventListener('load', function () { loaded = true; document.getElementById('hint').style.display = 'none'; });
+  setTimeout(function () { if (!loaded) document.getElementById('hint').style.display = 'block'; }, 20000);
+  load(getTok());
+})();
+</script>
+</body>
+</html>
